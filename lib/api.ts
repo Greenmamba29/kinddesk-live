@@ -11,8 +11,14 @@ export function getCustomers(): Customer[] {
   const customers: Customer[] = [];
 
   Object.keys(localStorage).forEach((key) => {
-    const customer = JSON.parse(localStorage.getItem(key) as string);
-    if (customer.name && customer.email) {
+    let customer: { name?: string; email?: string } | null = null;
+    try {
+      // Other libraries share localStorage; skip anything that is not a saved customer.
+      customer = JSON.parse(localStorage.getItem(key) as string);
+    } catch {
+      return;
+    }
+    if (customer && typeof customer === "object" && customer.name && customer.email) {
       customers.push({ id: key, name: customer.name, email: customer.email });
     }
   });
@@ -24,6 +30,7 @@ export function saveCustomer(customer: Customer): void {
   localStorage.setItem(customer.id, JSON.stringify({name: customer.name, email: customer.email}));
 }
 
-export function deleteCustomer(customerId: string): void {
+// Async so callers can attach .catch() and report storage failures.
+export async function deleteCustomer(customerId: string): Promise<void> {
   localStorage.removeItem(customerId);
 }
